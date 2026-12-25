@@ -578,6 +578,7 @@ $('novo').onclick = e => {
   marcaEscolha();
 };
 $('nova').onclick = () => abrirNovo(false);
+$('modosBt').onclick = () => { guardar(); pausado = true; marcaVel(); $('modos').hidden = false; };
 $('outra').onclick = () => abrirNovo(false);
 // enquanto o dedo tá no painel, ele não é redesenhado (senão o toque se perde no celular)
 let dedoAte = 0;
@@ -613,5 +614,11 @@ if (document.documentElement.requestFullscreen) { $('cheia').hidden = false; $('
 new ResizeObserver(ajustar).observe($('mapa'));
 addEventListener('visibilitychange', () => { if (document.hidden) guardar(); });
 addEventListener('pagehide', guardar);
-ajustar(); const tinha = comecar(false); marcaVel(); if (!tinha) abrirNovo(true); requestAnimationFrame(quadro);
+ajustar(); const tinha = comecar(false); marcaVel();
+// porta de entrada: escolhe o modo. O Sim Ilha espera parado até a escolha.
+const entrarIlha = () => { $('modos').hidden = true; pausado = false; marcaVel(); if (!tinha) abrirNovo(true); };
+pausado = true; marcaVel(); $('modos').hidden = false;
+$('modoIlha').onclick = entrarIlha;
+$('modoDomo').onclick = () => { guardar(); location.href = 'domo.html'; };
+requestAnimationFrame(quadro);
 }

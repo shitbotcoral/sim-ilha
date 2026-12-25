@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sim Ilha: Simulação</title>
+<meta name="theme-color" content="#072b39">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sim Ilha"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--mar:#0b4256;--fundo:#072b39;--painel:#0d3646;--linha:#1c5266;--txt:#f4ecd8;--fraco:#a9c3c6;--areia:#ffd774;--coral:#ff5a48}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{position:fixed;inset:0;height:100vh;height:100dvh;background:var(--fundo);color:var(--txt);font:500 15px/1.4 Nunito,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(150px,32%);grid-template-areas:"topo" "mapa" "tempo" "diario";
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+header{grid-area:topo}#mapa{grid-area:mapa}#tempo{grid-area:tempo}#diario{grid-area:diario}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px 16px}
+h1{font:400 23px/1.05 'Alfa Slab One',Georgia,serif;color:var(--areia);margin-right:auto}
+header b{font-weight:900}header span{color:var(--fraco);font-size:14px}
+button{font:700 14px Nunito,system-ui,sans-serif;color:var(--txt);background:var(--painel);border:2px solid var(--linha);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--areia)}button.on{background:var(--areia);border-color:var(--areia);color:#2a1d00}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#mapa{position:relative;background:var(--mar);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;padding:0;font-size:18px}
+#ficha{position:absolute;left:10px;top:10px;width:min(270px,calc(100% - 70px));max-height:calc(100% - 20px);overflow:auto;background:#082d3bf2;border:2px solid var(--areia);border-radius:14px;padding:12px}
+#ficha[hidden],#fim[hidden]{display:none}
+#ficha h2{font:400 19px/1.1 'Alfa Slab One',serif;padding-right:44px}
+#ficha p{margin-top:5px;font-size:14px}
+#fechar{position:absolute;right:6px;top:6px}
+.barra{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;font-size:13px;margin-top:3px}
+.barra i{display:block;height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}.barra i u{display:block;height:100%;background:var(--areia)}
+.cor{display:inline-block;width:.8em;height:.8em;border-radius:50%;border:1.5px solid #fff;margin-right:4px;vertical-align:-.05em}
+#tempo{display:flex;align-items:center;gap:8px;padding:7px 16px;background:var(--painel);border-block:2px solid var(--linha);flex-wrap:wrap}
+#vel{flex:1 1 140px;accent-color:var(--areia);height:40px}
+#velTxt{font:400 20px 'Alfa Slab One',serif;width:3.2em;color:var(--areia);text-align:right}
+#diario{display:flex;flex-direction:column;min-height:0}
+nav{display:flex;gap:6px;padding:6px 16px;overflow-x:auto}nav button{flex:none;min-height:34px}
+#linhas,#povos,#poderes{flex:1;overflow-y:auto;padding:0 16px 12px}[hidden]{display:none!important}
+#linhas p{padding:3px 0;border-bottom:1px solid #ffffff12}
+#linhas small{color:var(--fraco);font-size:13px;margin-right:8px;white-space:nowrap}
+#linhas .g{color:var(--areia);font-weight:900}#linhas .f{font-style:italic}
+#linhas b{font-style:normal;font-weight:900;color:var(--txt);cursor:pointer}
+#povos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-content:start}
+#povos article{border:2px solid var(--linha);border-radius:12px;padding:8px 10px;font-size:14px}#povos article p{margin-top:4px}
+#povos .nomezinho{min-height:28px;padding:0 8px;font-size:13px}.trato{display:inline-block;margin:2px 8px 0 0;white-space:nowrap}.trato.bom{color:#9be88a}.ruim{color:#ff8b7d}
+
+.bandeira{display:inline-block;width:.95em;height:.65em;border:1.5px solid #fff;margin-right:5px}
+#mira{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap}
+#linhas .d{color:#ffb7a8;font-weight:700}#linhas .c{color:#9fdcff;font-weight:900}
+#fim{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#04202bd9;text-align:center;padding:20px}
+#fim h2{font:400 30px/1.05 'Alfa Slab One',serif;color:var(--coral)}
+body.dobrado{grid-template-rows:auto minmax(0,1fr) auto auto}
+body.dobrado #linhas,body.dobrado #povos,body.dobrado #poderes{display:none!important}
+/* celular em pé */
+@media(max-width:600px){
+  body{grid-template-rows:auto minmax(0,1fr) auto 34%}
+  header{padding:4px 10px;gap:0 8px}h1{font-size:18px}header button{min-height:34px;font-size:13px;padding:0 9px}header span{font-size:13px}#tec,#npovos{display:none}
+  #tempo{padding:4px 10px;gap:6px;flex-wrap:nowrap}#tempo button{min-height:38px;padding:0 9px}#vel{flex:1 1 60px}#velTxt{font-size:16px;width:2.6em}#tempo [data-v="1"],#tempo [data-v="2"]{display:none}
+  nav{padding:4px 10px;scrollbar-width:none}nav button{min-height:38px}#linhas,#povos,#poderes{padding:0 10px 8px}#linhas p{font-size:14px}#linhas small{display:block;font-size:13px}
+  #povos{grid-template-columns:1fr}#poderes{display:grid;grid-template-columns:1fr 1fr}#poderes button{min-height:46px;line-height:1.15}
+  #ficha{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62%;border-radius:14px 14px 0 0;border-width:2px 0 0;font-size:13px;padding:10px;z-index:3}
+  #zoom{right:6px;bottom:auto;top:6px}#zoom button{width:40px}#mais,#menos{display:none}#mira{max-width:calc(100% - 20px);white-space:normal;width:max-content}
+}
+/* celular deitado: mapa de um lado, painel do outro */
+@media(orientation:landscape) and (max-height:520px){
+  body{grid-template-columns:minmax(0,1fr) clamp(260px,38vw,360px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"mapa topo" "mapa tempo" "mapa diario"}
+  body.dobrado{grid-template-columns:minmax(0,1fr) 230px}
+  header{padding:4px 8px;gap:0 8px}h1{font-size:17px}header button{min-height:32px;font-size:13px;padding:0 8px}header span{font-size:13px}#tec,#npovos,#clima{display:none}
+  #tempo{padding:3px 8px;gap:4px;flex-wrap:nowrap}#tempo button{min-height:34px;padding:0 7px;font-size:13px}#vel{flex:1 1 40px;height:32px}#velTxt{font-size:15px;width:2.4em}#tempo [data-v="1"],#tempo [data-v="2"],#tempo [data-v="10"]{display:none}
+  nav{padding:4px 8px}nav button{min-height:34px}#linhas,#povos,#poderes{padding:0 8px 6px}#linhas p{font-size:13px}#povos{grid-template-columns:1fr}#poderes{display:grid;grid-template-columns:1fr 1fr}
+  #zoom{right:6px;bottom:6px;gap:4px}#zoom button{width:36px;min-height:36px}#mais,#menos{display:none}#ficha{width:min(240px,70%);font-size:13px}
+}
+/* minimizar o painel, só o mapa e a escolha do mundo */
+#dobra{flex:none;margin:4px 10px 0;min-height:36px}
+body.dobrado #diario nav{display:none}body.dobrado #dobra{margin-bottom:6px}
+#limpo{position:absolute;left:6px;top:6px;z-index:2;min-height:38px;padding:0 10px;font-size:13px;background:#0d3646e6}
+body.limpo header,body.limpo #tempo,body.limpo #diario{display:none!important}
+body.limpo{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"mapa"!important}
+#novo{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#04202bd0;padding:12px;overflow:auto}#novo[hidden],#quantas[hidden],#cancelar[hidden]{display:none}
+#novo>div{width:min(400px,100%);max-height:100%;overflow:auto;background:var(--fundo);border:2px solid var(--areia);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#novo h2{font:400 24px 'Alfa Slab One',serif;color:var(--areia)}#novo .op{display:flex;gap:8px;align-items:center}#novo .op button{flex:1;min-height:44px}
+#quantas{display:flex;flex-direction:column;gap:6px}#nIlhas{font-size:24px;min-width:2.5em;text-align:center}#novo small{color:var(--fraco)}#novo .fim{margin-top:6px}
+</style>
+<style>
+body{grid-template-rows:auto minmax(0,1fr) auto minmax(150px,36%)}
+#tempo{flex-wrap:wrap}#vels{display:flex;gap:4px;width:100%}#vels button{flex:1;padding:0 4px;white-space:nowrap}
+#poderes{flex:none!important;display:flex!important;gap:6px;overflow-x:auto;padding:0!important;width:100%}#poderes button{flex:none;min-height:38px}
+#estado{font-size:13px;color:var(--fraco);width:100%}#freiaL{font-size:13px;color:var(--fraco);display:flex;align-items:center;gap:5px}
+#pessoas{flex:1;overflow-y:auto;padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-content:start}
+#pessoas article{border:2px solid var(--linha);border-radius:12px;padding:8px 10px;font-size:14px}#pessoas article.fora{opacity:.55}#pessoas h3{font-size:16px}
+.lacos span{display:inline-block;margin:2px 8px 0 0;white-space:nowrap}.lacos .bom{color:#9be88a}
+.barra{display:flex;align-items:center;gap:8px;font-size:12px}.barra span{width:68px}.barra i{flex:1;height:7px;background:#ffffff1c;border-radius:4px;overflow:hidden}.barra u{display:block;height:100%}
+#troca{min-height:34px;font-size:13px}
+@media(max-width:600px){body{grid-template-rows:auto minmax(0,1fr) auto 32%}#tempo{flex-wrap:wrap;gap:4px}#vels button{min-height:34px;font-size:12px;padding:0 3px}#pessoas{grid-template-columns:1fr}}
+@media(orientation:landscape) and (max-height:520px){body{grid-template-columns:minmax(0,1fr) clamp(280px,42vw,380px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"mapa topo" "mapa tempo" "mapa diario"}#tempo{flex-wrap:wrap;max-height:40vh;overflow:auto}#vels button{min-height:30px;font-size:12px}#pessoas{grid-template-columns:1fr}}
+</style>
+<body>
+<header><h1>Simulação</h1><span id="data"></span><button id="troca">⇄ Modos</button><button id="som">🔊</button><button id="recomecar">Recomeçar</button></header>
+<div id="mapa"><canvas id="tela" aria-label="O domo em 3D. Arraste pra girar, toque numa pessoa pra ver a ficha."></canvas><canvas id="rotulos" aria-hidden="true"></canvas>
+  <button id="limpo">⛶ Só o mapa</button>
+  <div id="fim" hidden><h2>O domo ficou vazio</h2><button id="outra" class="on">Começar outra simulação</button></div>
+</div>
+<div id="tempo">
+  <div id="vels"></div>
+  <label id="freiaL"><input type="checkbox" id="freia" checked>Por segundo. Frear nos momentos fortes</label>
+  <div id="poderes"><button data-p="tudo">✨ Dar tudo</button><button data-p="nada">🚫 Tirar tudo</button><button data-p="culto">📿 Exigir culto</button><button data-p="castigo">⚡ Castigar</button><button data-p="sementes">🌱 Sementes</button><button data-p="bichos">🐐 Soltar animais</button><button data-p="cesta">🧺 Cesta de comida</button><button data-p="chuva">🌧 Chuva</button><button data-p="voz">📢 Falar do alto</button></div>
+  <span id="estado"></span>
+</div>
+<section id="diario">
+  <button id="dobra">▼ Minimizar painel</button>
+  <nav><button data-a="diario">Diário</button><button data-a="pessoas">As cinco pessoas</button></nav>
+  <div id="linhas" role="log"></div>
+  <div id="pessoas" hidden></div>
+</section>
+<script>
+document.getElementById('limpo').onclick = () => { const l = document.body.classList.toggle('limpo'); document.getElementById('limpo').textContent = l ? '✕ Voltar' : '⛶ Só o mapa'; };
+document.getElementById('troca').onclick = () => { location.href = 'index.html?modos'; };
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

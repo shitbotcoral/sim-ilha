@@ -84,13 +84,16 @@ body.limpo{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minm
 #novo>div{width:min(400px,100%);max-height:100%;overflow:auto;background:var(--fundo);border:2px solid var(--areia);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 #novo h2{font:400 24px 'Alfa Slab One',serif;color:var(--areia)}#novo .op{display:flex;gap:8px;align-items:center}#novo .op button{flex:1;min-height:44px}
 #quantas{display:flex;flex-direction:column;gap:6px}#nIlhas{font-size:24px;min-width:2.5em;text-align:center}#novo small{color:var(--fraco)}#novo .fim{margin-top:6px}
+#modos{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:#04202bf2;padding:14px;overflow:auto}#modos[hidden]{display:none}
+#modos>div{width:min(400px,100%);display:flex;flex-direction:column;gap:12px}#modos h2{font:400 26px 'Alfa Slab One',serif;color:var(--areia);text-align:center}
+#modos button{display:flex;flex-direction:column;gap:4px;padding:16px;text-align:left;border-color:var(--areia);min-height:90px}#modos b{font:400 22px 'Alfa Slab One',serif;color:var(--areia)}#modos span{font-weight:500}
 </style>
 </head>
 <body>
 <header>
   <h1>Sim Ilha</h1>
   <span id="data"></span><span id="clima"></span><span><b id="pop">5</b> vivos</span><span id="npovos"></span><span id="tec"></span>
-  <button id="cheia" aria-label="Tela cheia" hidden>⛶</button><button id="som">🔊</button><button id="nova">Novo mundo</button>
+  <button id="cheia" aria-label="Tela cheia" hidden>⛶</button><button id="som">🔊</button><button id="modosBt">⇄ Modos</button><button id="nova">Novo mundo</button>
 </header>
 <div id="mapa">
   <canvas id="tela" aria-label="Mundo em 3D. Toque numa pessoa para ver a ficha."></canvas><canvas id="rotulos" aria-hidden="true"></canvas>
@@ -113,6 +116,11 @@ body.limpo{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minm
   <div id="povos" hidden></div>
   <div id="poderes" hidden></div>
 </section>
+<div id="modos" role="dialog" aria-label="Escolha o modo" hidden><div>
+  <h2>O que vai ser?</h2>
+  <button id="modoIlha"><b>Sim Ilha</b><span>Povos, ilhas, guerras e invenções ao longo dos séculos.</span></button>
+  <button id="modoDomo"><b>Simulação</b><span>Tu é o deus de cinco pessoas presas num domo. Dá tudo ou nada.</span></button>
+</div></div>
 <div id="novo" role="dialog" aria-label="Novo mundo" hidden><div>
   <h2>Novo mundo</h2>
   <p>Que tipo de terra?</p>

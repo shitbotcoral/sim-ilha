@@ -13,7 +13,7 @@ const CONFIG = {
   velArvore: 1.0,          // crescimento das árvores
 };
 const W = 192, H = 144;
-const AGUA = 0, AREIA = 1, GRAMA = 2, MATO = 3, PEDRA = 4;
+const AGUA = 0, AREIA = 1, GRAMA = 2, MATO = 3, PEDRA = 4, RIO = 5; // no rio dá pra atravessar a pé, só que mais devagar
 const MES = () => CONFIG.passosPorMes, ANO = () => CONFIG.passosPorMes * 12;
 
 /* ---------- cores de família: [vermelho, amarelo, azul, branco, preto] ---------- */
@@ -37,27 +37,28 @@ const nomeCor = g => {
   return best;
 };
 
-const NOMES_F = 'Maria Ana Joana Severina Luana Jéssica Tainá Bruna Camila Francisca Rosa Iara Juliana Kelly Larissa Aline Cida Bia Duda Raíssa Yasmin Clarice Marta Socorro Graça Lurdes Vanessa Thaís Nanda Rita Célia Débora Priscila Gabi Heloísa Manu Lia Jandira Moema Keila Sandra Vitória Alice Flora Isadora Lorena Mirela Suelen Zezé'.split(' ');
-const NOMES_M = 'João José Severino Zé Cícero Raimundo Lucas Mateus Pedro Tiago Bruno Rafael Caio Davi Arthur Heitor Biu Tonho Neto Junior Wesley Washington Edson Genival Ariano Lampião Chico Nando Vavá Damião Cosme Murilo Otávio Ramon Igor Danilo Fábio Juca Zeca Manoel Sebastião Valdir Jurandir Everaldo Rivaldo Grafite Givanildo Luciano Alceu Reginaldo'.split(' ');
-const LUGARES = ['do Arruda', 'de Olinda', 'da Boa Viagem', 'de Casa Amarela', 'dos Afogados', 'da Várzea', 'do Ibura', 'da Torre', 'da Encruzilhada', 'de Água Fria', 'do Beberibe', 'de Jaboatão', 'da Mustardinha', 'do Pina', 'de Santo Amaro', 'da Macaxeira', 'do Cordeiro', 'de Peixinhos', 'da Imbiribeira', 'do Totó', 'de Caruaru', 'de Gravatá', 'do Janga', 'de Paulista'];
-const NOMES_ILHAS = ['Ilha Grande', 'Itamaracá', 'Noronha', 'Coroa do Avião', 'Santo Aleixo', 'Itapessoca', 'Ilha do Retiro', 'Ilha do Leite', 'Ilha Joana Bezerra'];
+/* nomes inventados, sem país nem região */
+const NOMES_F = 'Aiko Zaya Liri Tova Nyra Sela Ondine Kaia Ysol Anouk Veda Nima Ilsa Runa Thea Maelis Sanaa Eira Nuri Kesi Lumi Orla Zuri Amara Ines Yara Mei Saskia Freya Dalia Noor Tindra Ayla Vesna Cora Elin Mirai Nala Priya Soraya Teodora Ulla Wren Xenia Zelda Ivy Juno Lyra Meera Oona'.split(' ');
+const NOMES_M = 'Kael Ravi Orin Teo Idris Sorin Bram Niko Ewan Amir Leif Dario Kofi Yuri Ansel Marek Tariq Ivo Ronan Kenji Emil Zoran Lior Pax Stellan Omar Nils Cassio Arlo Soren Jiro Bastien Vidal Anzo Cyrus Dimo Elio Fenn Goran Hakim Joren Kiran Lazlo Mato Odin Rurik Silas Taro Ulric Zev'.split(' ');
+const SILABA_A = ['Ka', 'Vel', 'Or', 'Tha', 'Mu', 'Zen', 'Il', 'Dra', 'Sul', 'Nor', 'Ash', 'Qui', 'Bel', 'Ru', 'Fen', 'Um', 'Ty', 'Gal', 'Hes', 'Lun'];
+const SILABA_B = ['ara', 'dor', 'mar', 'vin', 'tel', 'kun', 'aya', 'ros', 'enia', 'gar', 'ovo', 'seth', 'wick', 'ande', 'osh', 'ira'];
 
 /* ---------- invenções: do nada até 1500 ---------- */
 const TECNICAS = [ // [chave, nome, custo de saber, o que muda]
   ['fogo', 'o fogo', 14, 'fogueira: o frio castiga menos'],
   ['pedra', 'as ferramentas de pedra', 24, 'machado e picareta: trabalho rende mais'],
-  ['roca', 'a roça', 38, 'já dá pra plantar comida'],
+  ['roca', 'a plantação', 38, 'já dá pra plantar comida'],
   ['reflorestar', 'o viveiro de mudas', 50, 'agora replantam as árvores que derrubam'],
-  ['jangada', 'a jangada', 70, 'já dá pra chegar nas outras ilhas'],
+  ['jangada', 'a balsa', 70, 'já dá pra chegar nas outras ilhas'],
   ['ceramica', 'a panela de barro', 95, 'a comida estraga menos'],
   ['cercado', 'a criação de bicho', 125, 'cercado com cabra, boi e galinha'],
-  ['taipa', 'a casa de taipa', 165, 'casas pra mais gente'],
+  ['taipa', 'a casa de barro', 165, 'casas pra mais gente'],
   ['poco', 'o poço', 210, 'a seca castiga menos'],
   ['mina', 'a mineração', 270, 'escavam pedra e ferro'],
   ['alvenaria', 'a casa de pedra', 340, 'sobrados grandes e firmes'],
   ['forja', 'a forja', 420, 'ferramenta de ferro e lança'],
   ['cavalo', 'a montaria', 500, 'estábulo e cavalaria'],
-  ['moinho', 'o moinho', 590, 'a roça rende o dobro'],
+  ['moinho', 'o moinho', 590, 'a plantação rende o dobro'],
   ['muralha', 'a muralha', 690, 'torres e muro em volta da vila'],
   ['escrita', 'a escrita', 800, 'escola: o saber voa'],
   ['arco', 'o arco longo', 900, 'guerra de longe'],
@@ -75,8 +76,8 @@ const era = n => ERAS.filter(e => n >= e[0]).pop()[1];
 
 /* ---------- construções: custo (madeira, pedra, ferro), trabalho, tamanho ---------- */
 const OBRAS = {
-  fogueira: ['a fogueira', 'fogo', 4, 0, 0, 10, 1], palhoca: ['uma palhoça', null, 10, 0, 0, 24, 2, 5],
-  taipa: ['uma casa de taipa', 'taipa', 20, 6, 0, 40, 2, 9], sobrado: ['um sobrado de pedra', 'alvenaria', 24, 26, 0, 60, 3, 16],
+  fogueira: ['a fogueira', 'fogo', 4, 0, 0, 10, 1], palhoca: ['uma cabana', null, 10, 0, 0, 24, 2, 5],
+  taipa: ['uma casa de barro', 'taipa', 20, 6, 0, 40, 2, 9], sobrado: ['um sobrado de pedra', 'alvenaria', 24, 26, 0, 60, 3, 16],
   estaleiro: ['o estaleiro', 'jangada', 20, 0, 0, 36, 3], forno: ['o forno de barro', 'ceramica', 8, 8, 0, 20, 2],
   cercado: ['um cercado', 'cercado', 18, 0, 0, 26, 4], poco: ['o poço', 'poco', 6, 14, 0, 30, 2],
   mina: ['a mina', 'mina', 18, 6, 0, 40, 3], forja: ['a forja', 'forja', 20, 24, 0, 50, 3],
@@ -117,8 +118,23 @@ function log(tipo, texto, gente = [], povos = []) {
   if (tipo === 'g' || tipo === 'd') { const l = tipo === 'g' ? S.marcos : S.diplo; l.push(e); if (l.length > 200) l.shift(); }
 }
 
-/* ---------- arquipélago ---------- */
-function gerarTerreno(semente) {
+/* ---------- o mundo: ilhas ou continente ---------- */
+// escolha = { tipo: 'aleatorio'|'ilhas'|'continente', ilhas: 1 a 9, rios: 'aleatorio'|true|false }
+function sortearMundo(e = {}) {
+  const tipo = e.tipo === 'ilhas' || e.tipo === 'continente' ? e.tipo : rnd() < .25 ? 'continente' : 'ilhas';
+  const ilhas = e.tipo === 'ilhas' && e.ilhas ? clamp(e.ilhas | 0, 1, 9) : 1 + ri(9);
+  const rios = e.rios === true || e.rios === false ? e.rios : rnd() < .6;
+  return { tipo, ilhas, rios };
+}
+function formasDasIlhas(n, r) {
+  if (n === 1) return [[96, 72, 82, 60]];
+  if (n === 2) return [[51, 72, 42, 52], [141, 72, 42, 52]];
+  if (n === 3) return [[50, 46, 40, 34], [142, 46, 40, 34], [96, 107, 50, 30]];
+  const k = n <= 4 ? 1.4 : n === 5 ? 1.2 : n <= 7 ? 1 : .84, formas = [[96, 72, 30 * Math.min(k, 1.15), 23 * Math.min(k, 1.15)]], giro = r() * 6.28;
+  for (let j = 0; j < n - 1; j++) { const a = giro + j * 6.283 / (n - 1) + (r() - .5) * .2; formas.push([96 + Math.cos(a) * 68, 72 + Math.sin(a) * 49, (14 + r() * 7) * k, (11 + r() * 6) * k]); }
+  return formas;
+}
+function gerarTerreno(semente, mundo) {
   let s = semente >>> 0 || 1;
   const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
   const ruido = esc => {
@@ -129,48 +145,87 @@ function gerarTerreno(semente) {
       return l(l(v(ix, iy), v(ix + 1, iy), m(tx)), l(v(ix, iy + 1), v(ix + 1, iy + 1), m(tx)), m(ty));
     };
   };
-  const n1 = ruido(12), n2 = ruido(5), n3 = ruido(8), n4 = ruido(5);
-  const formas = [[96, 72, 30, 23]];
-  const giro = r() * 6.28;
-  for (let k = 0; k < 6; k++) { const a = giro + k * 1.047 + (r() - .5) * .25; formas.push([96 + Math.cos(a) * 68, 72 + Math.sin(a) * 49, 14 + r() * 7, 11 + r() * 6]); }
+  const n1 = ruido(12), n2 = ruido(5), n3 = ruido(8), n4 = ruido(5), costa = ruido(26), frio = ruido(34), areal = ruido(30), serra = ruido(11);
+  const continente = mundo.tipo === 'continente';
+  const formas = continente ? [] : formasDasIlhas(mundo.ilhas, r), lado = (r() * 4) | 0; // continente: de que lado fica o mar
   const t = new Uint8Array(W * H);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-    let alt = -9;
-    for (const [cx, cy, rx, ry] of formas) alt = Math.max(alt, 1.08 - Math.hypot((x - cx) / rx, (y - cy) / ry));
-    alt += (n1(x, y) - .5) * .5 + (n2(x, y) - .5) * .26;
+    let alt = -9, segundo = -9;
+    if (continente) {
+      const fundo = [H - 1 - y, x, y, W - 1 - x][lado];
+      alt = Math.min(.8, (fundo - (lado % 2 ? 46 : 36)) / 30) + (costa(x, y) - .5) * 1.7 + (n1(x, y) - .5) * .4 + (n2(x, y) - .5) * .2;
+    } else {
+      for (const [cx, cy, rx, ry] of formas) { const a = 1.08 - Math.hypot((x - cx) / rx, (y - cy) / ry); if (a > alt) { segundo = alt; alt = a; } else if (a > segundo) segundo = a; }
+      if (segundo > -.5 && alt - segundo < .09) alt = -1; // canal de mar entre duas ilhas
+      else alt += (n1(x, y) - .5) * .5 + (n2(x, y) - .5) * .26;
+    }
     let v = alt < .1 ? AGUA : alt < .22 ? AREIA : GRAMA;
     if (v === GRAMA && n3(x, y) > .52) v = MATO;
-    if (v >= GRAMA && n4(x + 50, y + 9) > .74) v = PEDRA;
+    if (v >= GRAMA && n4(x + 50, y + 9) > .76) v = PEDRA;
     t[y * W + x] = v;
   }
-  // separa cada ilha e joga fora os caquinhos
-  const ilhaDe = new Int8Array(W * H).fill(-1), ilhas = [];
-  for (let i = 0; i < W * H; i++) if (t[i] && ilhaDe[i] < 0) {
-    const fila = [i], meus = []; ilhaDe[i] = 99;
-    while (fila.length) { const c = fila.pop(); meus.push(c); for (const d of [-1, 1, -W, W]) { const j = c + d; if (t[j] && ilhaDe[j] < 0) { ilhaDe[j] = 99; fila.push(j); } } }
-    if (meus.length < 140 || ilhas.length > 8) { for (const c of meus) { t[c] = AGUA; ilhaDe[c] = -1; } continue; }
-    ilhas.push(meus);
+  // distância de cada quadrado até o mar (serve pros rios e pras serras)
+  const longe = new Int16Array(W * H).fill(-1), fila = [];
+  for (let i = 0; i < W * H; i++) if (!t[i]) { longe[i] = 0; fila.push(i); }
+  for (let q = 0; q < fila.length; q++) { const c = fila[q], x = c % W; for (const j of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * H && longe[j] < 0) { longe[j] = longe[c] + 1; fila.push(j); } }
+  // serras: morro de pedra bem no miolo
+  const relevo = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) { const h = serra(i % W, i / W | 0); if (longe[i] > 6 && h > .7) { t[i] = PEDRA; relevo[i] = Math.min(4.5, (h - .7) * 18) * Math.min(1, (longe[i] - 6) / 6); } }
+  // rios: nascem no miolo e descem serpenteando até o mar
+  if (mundo.rios) {
+    const fontes = fila.filter(i => longe[i] > 9);
+    const quantos = Math.min(7, 2 + (fontes.length / 1500 | 0)), usadas = [];
+    for (let n = 0, tent = 0; n < quantos && tent < 200 && fontes.length; tent++) {
+      let c = fontes[(r() * fontes.length) | 0];
+      if (usadas.some(u => Math.abs(u % W - c % W) + Math.abs((u / W | 0) - (c / W | 0)) < 26)) continue;
+      usadas.push(c); n++;
+      let rumo = 0;
+      for (let passos = 0; passos < 400 && longe[c] > 0; passos++) {
+        const x = c % W, viz = [c - 1, c + 1, c - W, c + W].filter(j => j >= 0 && j < W * H);
+        const desce = viz.filter(j => longe[j] < longe[c]), lados = viz.filter(j => longe[j] === longe[c] && j - c !== -rumo);
+        const prox = (lados.length && r() < .45) ? lados[(r() * lados.length) | 0] : desce[(r() * desce.length) | 0];
+        if (prox === undefined || Math.abs(prox % W - x) > 1) break;
+        rumo = prox - c;
+        for (const j of [c, c + 1, c + W, c + W + 1]) if (t[j]) { t[j] = RIO; relevo[j] = 0; }
+        c = prox;
+      }
+    }
   }
-  ilhas.sort((a, b) => b.length - a.length);
-  const lista = ilhas.map((tiles, k) => {
-    const il = { id: k, nome: NOMES_ILHAS[k], tiles, praia: [], terra: tiles, mato: [], grama: [], pedra: [], cx: 0, cy: 0 };
+  // separa cada ilha e joga fora os caquinhos
+  const ilhaDe = new Int8Array(W * H).fill(-1), achadas = [];
+  for (let i = 0; i < W * H; i++) if (t[i] && ilhaDe[i] < 0) {
+    const pilha = [i], meus = []; ilhaDe[i] = 99;
+    while (pilha.length) { const c = pilha.pop(); meus.push(c); for (const d of [-1, 1, -W, W]) { const j = c + d; if (t[j] && ilhaDe[j] < 0) { ilhaDe[j] = 99; pilha.push(j); } } }
+    achadas.push(meus);
+  }
+  achadas.sort((a, b) => b.length - a.length);
+  const boas = [];
+  achadas.forEach((meus, k) => { if (meus.length >= 140 && boas.length < (continente ? 9 : mundo.ilhas) && (k === 0 || !continente || meus.length > 400)) boas.push(meus); else for (const c of meus) { t[c] = AGUA; ilhaDe[c] = -1; relevo[c] = 0; } });
+  const lista = boas.map((tiles, k) => {
+    const il = { id: k, tiles, praia: [], terra: tiles, mato: [], grama: [], pedra: [], cx: 0, cy: 0 };
     for (const i of tiles) {
       ilhaDe[i] = k; il.cx += i % W; il.cy += i / W | 0;
       if (t[i] === AREIA && (!t[i - 1] || !t[i + 1] || !t[i - W] || !t[i + W])) il.praia.push(i);
       if (t[i] === MATO) il.mato.push(i); if (t[i] === GRAMA) il.grama.push(i); if (t[i] === PEDRA) il.pedra.push(i);
     }
+    if (!il.praia.length) il.praia = tiles.filter(i => !t[i - 1] || !t[i + 1] || !t[i - W] || !t[i + W]);
     il.cx /= tiles.length; il.cy /= tiles.length; return il;
   });
+  // clima de cada canto: 0 verde, 1 deserto, 2 neve
+  const bioma = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) { const x = i % W, y = i / W | 0; if (frio(x, y) > .68) bioma[i] = 2; else if (areal(x, y) > .7) bioma[i] = 1; }
   const arv0 = new Uint8Array(W * H), fruta = [], rocha0 = new Uint8Array(W * H);
+  const dens = clamp(9000 / boas.reduce((a, b) => a + b.length, 0), .45, 1);
   for (let i = 0; i < W * H; i++) {
     const v = t[i], z = r();
-    if (!v) continue;
-    if (v === MATO && z < .42) arv0[i] = 5;
-    else if (v === GRAMA && z < .035) arv0[i] = 5;
-    else if (v === PEDRA && z < .55) rocha0[i] = 6;
-    else if ((v === GRAMA && z > .95) || (v === AREIA && z > .955)) fruta.push(i);
+    if (!v || v === RIO) continue;
+    const d = dens * (bioma[i] === 1 ? .2 : bioma[i] === 2 ? .55 : 1);
+    if (v === MATO && z < .42 * d) arv0[i] = 5;
+    else if (v === GRAMA && z < .035 * d) arv0[i] = 5;
+    else if (v === PEDRA && z < .55 * dens) rocha0[i] = 6;
+    else if ((v === GRAMA && z > 1 - .05 * dens) || (v === AREIA && z > 1 - .045 * dens)) fruta.push(i);
   }
-  return { t, ilhaDe, ilhas: lista, fruta, arv0, rocha0 };
+  return { t, ilhaDe, ilhas: lista, fruta, arv0, rocha0, relevo, bioma };
 }
 const terra = (x, y) => x >= 0 && y >= 0 && x < W && y < H && T.t[(y | 0) * W + (x | 0)] !== AGUA;
 const ilhaEm = (x, y) => T.ilhaDe[(y | 0) * W + (x | 0)];
@@ -216,8 +271,8 @@ function morrer(p, causa, mostra = true) {
 
 /* ---------- povos ---------- */
 function novoPovo(ilha, x, y, pai) {
-  const usados = new Set(S.povos.map(v => v.lugar)), livres = LUGARES.filter(l => !usados.has(l));
-  const lugar = livres.length ? pick(livres) : pick(LUGARES);
+  const usados = new Set(S.povos.map(v => v.lugar));
+  let lugar; for (let k = 0; k < 30 && (!lugar || usados.has(lugar)); k++) lugar = pick(SILABA_A) + pick(SILABA_B);
   const v = { id: ++S.ids, lugar, nome: '', ilha, x, y, cor: null, n: pai ? pai.n : 0, saber: pai ? pai.saber * .5 : 0, lider: 0, rel: {}, trato: {}, obra: null,
     comida: 14, madeira: 0, pedra: 0, ferro: 0, fome: 0, moral: 70, nasceu: ano(), guerra: null, ultimaViagem: S.passo, armas: 0 };
   if (pai) for (const o of S.povos) if (o !== pai) { v.rel[o.id] = o.rel[pai.id] || 0; o.rel[v.id] = o.rel[pai.id] || 0; }
@@ -242,22 +297,34 @@ const mexe = (a, b, q) => { if (a === b) return; a.rel[b.id] = clamp((a.rel[b.id
 const trato = (a, b, t) => { if (t) { a.trato[b.id] = t; b.trato[a.id] = t; } else { delete a.trato[b.id]; delete b.trato[a.id]; } };
 
 /* ---------- começo ---------- */
-function novaIlha(semente) {
-  S = { v: 3, semente: semente || (Math.random() * 1e9) | 0, passo: 0, ids: 0, nlog: 0, total: 0, mortos: 0, nomes: {}, reg: {},
+function novaIlha(semente, escolha) {
+  S = { v: 4, mundo: sortearMundo(escolha), semente: semente || (Math.random() * 1e9) | 0, passo: 0, ids: 0, nlog: 0, total: 0, mortos: 0, nomes: {}, reg: {},
     gente: [], povos: [], predios: [], rocas: [], covas: [], bichos: [], viagens: [], mudas: {}, cortadas: [], rochas: {}, frutas: {}, log: [], marcos: [], diplo: [], pico: 5,
     clima: { tipo: 'sol', ate: 0 }, fogo: [], raios: [], maxN: 0 };
   S.porId = new Map(); prepararTerreno();
   const il = T.ilhas[0];
-  const praia = il.praia.reduce((m, i) => (i / W | 0) > (m / W | 0) ? i : m, il.praia[0]);
-  const bx = praia % W, by = (praia / W | 0) - 3;
-  const v = novoPovo(0, bx, by - 4);
+  // os cinco chegam pela praia que tiver mais sombra e comida por perto (ninguém começa no deserto)
+  let bx = 0, by = 0, melhor = -1e9;
+  for (let k = 0; k < 40; k++) {
+    const praia = pick(il.praia), px = praia % W, py = praia / W | 0, rumo = Math.atan2(il.cy - py, il.cx - px);
+    for (let d = 8; d >= 0; d--) {
+      const x = Math.round(px + Math.cos(rumo) * d), y = Math.round(py + Math.sin(rumo) * d);
+      if (ilhaEm(x, y) !== 0 || T.t[y * W + x] === RIO) continue;
+      let nota = 0;
+      for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) { const j = (y + dy) * W + x + dx; if (T.ilhaDe[j] !== 0) continue; nota += (T.t[j] === GRAMA ? .15 : 0) + (T.arv[j] ? 1 : 0) - (T.bioma[j] ? .3 : 0); }
+      for (const f of T.fruta) if (Math.abs(f % W - x) < 14 && Math.abs((f / W | 0) - y) < 14) nota += 6;
+      if (nota > melhor) { melhor = nota; bx = x; by = y; }
+      break;
+    }
+  }
+  const v = novoPovo(0, bx, by);
   const sexos = ['F', 'F', 'M', 'M', 'M'], cores = [0, 1, 2, 3, 4].sort(() => rnd() - .5);
-  const cinco = sexos.map((s, i) => { const g = [0, 0, 0, 0, 0]; g[cores[i]] = 1; let x = bx + ri(5) - 2, y = by + ri(3) - 1; if (!terra(x, y)) { x = bx; y = by; } return criar(s, g, v, x, y, 19 + ri(8), null, null); });
+  const cinco = sexos.map((s, i) => { const g = [0, 0, 0, 0, 0]; g[cores[i]] = 1; let x = bx + ri(5) - 2, y = by + ri(3) - 1; if (ilhaEm(x, y) !== 0) { x = bx; y = by; } return criar(s, g, v, x, y, 19 + ri(8), null, null); });
   escolherLider(v); batizar(v);
   for (const k of T.ilhas) for (let q = 0; q < Math.ceil(k.tiles.length / 260); q++) soltarBicho(k.id);
   for (let q = 0; q < 4; q++) soltarBicho(0, 'cavalo');
-  log('g', 'Cinco náufragos acordam pelados numa ilha sem nada: {0}, {1}, {2}, {3} e {4}.', cinco);
-  log('f', '{0}: “Eita, e agora? Olha lá, tem mais ilha no horizonte.”', [pick(cinco)]);
+  log('g', 'Cinco náufragos acordam pelados numa terra sem nada: {0}, {1}, {2}, {3} e {4}.', cinco);
+  log('f', '{0}: “' + (T.ilhas.length > 1 ? 'E agora? Olha lá, tem mais ilha no horizonte.' : 'E agora? Essa terra não acaba mais.') + '”', [pick(cinco)]);
   return S;
 }
 function soltarBicho(ilha, tipo) {
@@ -266,7 +333,7 @@ function soltarBicho(ilha, tipo) {
   S.bichos.push({ id: ++S.ids, t: tipo || pick(['cabra', 'galinha', 'porco', 'boi', 'cavalo']), ilha, povo: 0, x: i % W, y: i / W | 0, ax: i % W, ay: i / W | 0, dx: i % W, dy: i / W | 0 });
 }
 function prepararTerreno() {
-  T = gerarTerreno(S.semente);
+  T = gerarTerreno(S.semente, S.mundo);
   T.arv = T.arv0.slice();
   for (const i of S.cortadas) T.arv[i] = 0;
   for (const k in S.mudas) T.arv[k] = S.mudas[k];
@@ -278,7 +345,7 @@ function prepararTerreno() {
 /* ---------- árvores (0 nada, 1 muda, 2 a 4 crescendo, 5 adulta) ---------- */
 function derrubar(i) { T.arv[i] = 0; delete S.mudas[i]; if (T.arv0[i] && !S.cortadas.includes(i)) S.cortadas.push(i); }
 function brotar(i, fase = 1) { T.arv[i] = fase; S.mudas[i] = fase; const k = S.cortadas.indexOf(i); if (k >= 0) S.cortadas.splice(k, 1); }
-function livre(i) { return T.t[i] !== AGUA && !T.ocupado.has(i) && !T.arv[i]; }
+function livre(i) { return T.t[i] !== AGUA && T.t[i] !== RIO && !T.ocupado.has(i) && !T.arv[i]; }
 function contarArvores(v) {
   let n = 0;
   for (let y = Math.max(0, v.y - 14 | 0); y < Math.min(H, v.y + 14); y++) for (let x = Math.max(0, v.x - 14 | 0); x < Math.min(W, v.x + 14); x++) if (T.arv[y * W + x] >= 3) n++;
@@ -299,7 +366,7 @@ function achaLugar(v, tipo) {
   const cabe = (x, y, folga) => {
     for (let dy = -m - folga; dy < t - m + folga; dy++) for (let dx = -m - folga; dx < t - m + folga; dx++) {
       const i = (y + dy) * W + x + dx;
-      if (T.ilhaDe[i] !== v.ilha || T.ocupado.has(i)) return false;
+      if (T.ilhaDe[i] !== v.ilha || T.ocupado.has(i) || T.t[i] === RIO || T.relevo[i] > .6) return false;
     }
     return true;
   };
@@ -347,13 +414,23 @@ function concluirObra(v) {
   }
   S.predios.push(b); ocupar(b);
   const primeira = !S.predios.some(k => k !== b && k.tipo === o.tipo);
-  log(primeira || o.tipo === 'castelo' ? 'g' : 'a', '{P0} levantou ' + OBRAS[o.tipo][0] + (primeira ? ', pela primeira vez no arquipélago!' : '.'), [], [v]);
+  log(primeira || o.tipo === 'castelo' ? 'g' : 'a', '{P0} levantou ' + OBRAS[o.tipo][0] + (primeira ? ', pela primeira vez no mundo!' : '.'), [], [v]);
   if (o.tipo === 'castelo') batizar(v);
 }
 function demolir(b) { const k = S.predios.indexOf(b); if (k >= 0) { S.predios.splice(k, 1); desocupar(b); } }
 
 /* ---------- o que cada um vai fazer ---------- */
+/* num mundo grande, sortear na lista toda manda a pessoa longe demais: procura primeiro nas quadras em volta */
+const QUADRA = 16, quadras = new WeakMap();
+function emVolta(lista, c) {
+  let q = quadras.get(lista);
+  if (!q) { q = new Map(); for (const i of lista) { const k = (i % W) / QUADRA | 0, j = (i / W | 0) / QUADRA | 0, chave = j * 100 + k; (q.get(chave) || q.set(chave, []).get(chave)).push(i); } quadras.set(lista, q); }
+  const k = c.x / QUADRA | 0, j = c.y / QUADRA | 0;
+  for (const r of [1, 2]) { const perto = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const l = q.get((j + dy) * 100 + k + dx); if (l) perto.push(...l); } if (perto.length >= 4) return perto; }
+  return lista;
+}
 function perto(lista, c, ok, n = 40) {
+  if (lista.length > 60) lista = emVolta(lista, c);
   let best = null, bd = 1e9;
   for (let k = 0; k < n && lista.length; k++) {
     const i = pick(lista); if (ok && !ok(i)) continue;
@@ -414,7 +491,7 @@ function decidir(p) {
   for (const [peso, fn] of op) if ((z -= peso) <= 0) return fn();
 }
 
-const PROSA = ['“Oxe, tu viu o tamanho daquele peixe?”', '“Visse, hoje o dia tá arretado.”', '“Se precisar de uma mão, é só chamar.”', '“Essa terra até que é ajeitada.”', '“Tô morrendo de saudade de um bolo de rolo.”', '“Bora pescar mais tarde?”', '“Sonhei que o Santinha subia. Foi lindo.”'];
+const PROSA = ['“Tu viu o tamanho daquele peixe?”', '“Hoje o dia está bonito.”', '“Se precisar de uma mão, é só chamar.”', '“Essa terra até que é boa.”', '“Que saudade de uma comida quentinha.”', '“Vamos pescar mais tarde?”', '“Sonhei que a gente morava num castelo.”'];
 function concluir(p, k) {
   const v = povoDe(p.povo); if (!v) return;
   const bom = (sabe(v, 'pedra') ? 1.5 : 1) * (sabe(v, 'forja') ? 1.35 : 1), seca = S.clima.tipo === 'seca' ? .55 : 1;
@@ -422,7 +499,7 @@ function concluir(p, k) {
   switch (k.tipo) {
     case 'coletar': v.comida += 6 * seca; S.frutas[k.i] = S.passo + MES() * (seca < 1 ? 7 : 3); if (rnd() < raro) log('a', '{0} catou fruta no mato.', [p]); break;
     case 'pescar': v.comida += (4 + ri(4)) * (sabe(v, 'jangada') ? 1.5 : 1) * (S.clima.tipo === 'tempestade' ? .4 : 1); if (rnd() < raro) log('a', '{0} voltou com peixe.', [p]);
-      if (rnd() < .0004) morrer(p, 'foi levado(a) por um tubarão'); break;
+      if (rnd() < .0004) morrer(p, 'se afogou pescando'); break;
     case 'plantar': if (k.i !== undefined && livre(k.i) && S.rocas.length < 320) { const r = { x: k.i % W, y: k.i / W | 0, povo: v.id, t: 0, pronta: false }; S.rocas.push(r); T.ocupado.set(k.i, r); v.rocas = (v.rocas || 0) + 1; } break;
     case 'colher': { const r = k.roca; if (r && r.pronta && S.rocas.includes(r)) { r.pronta = false; r.t = 0; r.alguem = 0; v.comida += (tem(v, 'moinho') ? 22 : 11) * seca; if (rnd() < raro) log('a', '{0} fez a colheita.', [p]); } } break;
     case 'lenhar': if (T.arv[k.i] >= 3) { derrubar(k.i); v.madeira += Math.round(5 * bom); if (rnd() < raro) log('a', '{0} derrubou uma árvore.', [p]); } break;
@@ -458,7 +535,7 @@ function desembarcar(vg) {
     const nv = novoPovo(vg.para, i % W, i / W | 0, v);
     for (const p of gente) p.povo = nv.id;
     nv.comida = 30 + gente.length * 3; nv.madeira = 20; escolherLider(nv); batizar(nv);
-    log('g', 'Colonos de {P0} chegaram em ' + il.nome + ' e fundaram {P1}.', [], [v || nv, nv]);
+    log('g', 'Colonos de {P0} chegaram numa terra nova e fundaram {P1}.', [], [v || nv, nv]);
     if (v) { mexe(v, nv, 45); trato(v, nv, 'aliança'); }
   } else if (vg.tipo === 'comercio') {
     const o = povoDe(vg.alvo);
@@ -528,7 +605,7 @@ function declararGuerra(a, b) {
   a.guerra = { contra: b.id, atacante: true, desde: S.passo, inicio: tropa.length };
   b.guerra = { contra: a.id, atacante: false, desde: S.passo };
   log('g', 'GUERRA! {P0} declarou guerra contra {P1}.', [], [a, b]);
-  log('f', '{0}: “' + pick(['Hoje a gente toma o que é nosso!', 'Peguem as armas, visse?', 'Esse povo vai aprender a respeitar.']) + '”', [vivo(a.lider) || tropa[0]]);
+  log('f', '{0}: “' + pick(['Hoje a gente toma o que é nosso!', 'Peguem as armas!', 'Esse povo vai aprender a respeitar.']) + '”', [vivo(a.lider) || tropa[0]]);
   if (a.ilha === b.ilha) for (const p of tropa) { p.soldado = b.id; p.tarefa = null; }
   else zarpar('ataque', a, b.ilha, tropa, { alvo: b.id });
   for (const p of membros(b)) if (adulto(p) && idade(p) < 55 && !p.viagem) { p.soldado = a.id; p.tarefa = null; }
@@ -545,7 +622,7 @@ function conquistar(a, b) {
   for (const casa of obras(b).filter(() => rnd() < .25)) { S.fogo.push({ x: casa.x, y: casa.y, t: 60 }); demolir(casa); }
   if (la && la.bom < .22 && la.brabo > .6) {
     let n = 0; for (const p of povo) if (adulto(p) && rnd() < .65) { morrer(p, null); n++; }
-    log('g', '{0} mandou passar a espada no povo derrotado. ' + n + ' mortos em {P1}.', [la], [a, b]);
+    if (n) log('g', '{0} mandou passar a espada no povo derrotado. ' + n + ' mortos em {P1}.', [la], [a, b]);
   }
   for (const p of membros(b)) { p.povo = a.id; p.soldado = 0; p.tarefa = null; if (a.ilha !== b.ilha) { p.povo = b.id; } }
   if (a.ilha === b.ilha) {
@@ -578,7 +655,7 @@ function dividir(v, gente) {
   for (const p of gente) if (!adulto(p) && (vai.has(vivo(p.mae)) || vai.has(vivo(p.pai))) && !p.viagem) vai.add(p);
   const bando = [...vai];
   const vazias = T.ilhas.filter(il => il.id !== v.ilha && !S.povos.some(o => o.qtd && o.ilha === il.id));
-  const porMar = nivelBarco(v) > 0 && (vazias.length || rnd() < .4);
+  const porMar = nivelBarco(v) > 0 && T.ilhas.length > 1 && (vazias.length || rnd() < .4);
   if (porMar) {
     const alvo = vazias.length ? vazias.sort((a, b) => Math.hypot(a.cx - v.x, a.cy - v.y) - Math.hypot(b.cx - v.x, b.cy - v.y))[0] : pick(T.ilhas.filter(i => i.id !== v.ilha));
     log('g', '{0} juntou ' + bando.length + ' pessoas de {P0} e se lançou ao mar atrás de terra nova.', [rebelde], [v]);
@@ -597,11 +674,11 @@ function dividir(v, gente) {
 }
 
 /* ---------- clima e poderes ---------- */
-const CLIMAS = { sol: 'Sol aberto', chuva: 'Chuva', tempestade: 'Tempestade', seca: 'Seca braba', frio: 'Frio de rachar' };
+const CLIMAS = { sol: 'Sol aberto', chuva: 'Chuva', tempestade: 'Tempestade', seca: 'Seca', frio: 'Frio' };
 function mudarClima(tipo, meses) {
   if (S.clima.tipo === tipo) { S.clima.ate = S.passo + meses * MES(); return; }
   S.clima = { tipo, ate: S.passo + meses * MES() };
-  log('c', { sol: 'O sol abriu.', chuva: 'Começou a chover. Bom pra roça.', tempestade: 'TEMPESTADE! O céu veio abaixo.', seca: 'SECA! A terra rachou e a comida vai faltar.', frio: 'Um frio de rachar tomou conta das ilhas.' }[tipo]);
+  log('c', { sol: 'O sol abriu.', chuva: 'Começou a chover. Bom pra roça.', tempestade: 'TEMPESTADE! O céu veio abaixo.', seca: 'SECA! A terra rachou e a comida vai faltar.', frio: 'Um frio muito forte tomou conta de tudo.' }[tipo]);
 }
 function sortearClima() {
   if (S.passo < S.clima.ate) return;
@@ -624,10 +701,10 @@ function poder(nome, x, y) {
   if (nome === 'raio') { raio(x, y); log('c', 'Um raio caiu do nada.'); }
   if (nome === 'incendio') { const i = (y | 0) * W + (x | 0); if (T.t[i]) { S.fogo.push({ x: x | 0, y: y | 0, t: 90, espalha: 1 }); log('c', 'Começou um incêndio!'); } }
   if (nome === 'terremoto') { log('c', 'A terra tremeu. Casa no chão por todo lado.'); S.tremor = S.passo + 24; for (const b of [...S.predios]) if (rnd() < .22 && b.tipo !== 'castelo' && b.tipo !== 'fogueira') demolir(b); for (const p of [...S.gente]) if (!p.viagem && rnd() < .04) morrer(p, 'morreu no terremoto'); }
-  if (nome === 'praga') { log('c', 'Uma doença braba está se espalhando.'); for (const p of [...S.gente]) { if (rnd() < .4) p.saude -= tem(povoDe(p.povo), 'poco') ? 45 : 75; if (p.saude <= 0) morrer(p, 'morreu da doença', rnd() < .3); } }
+  if (nome === 'praga') { log('c', 'Uma doença grave está se espalhando.'); for (const p of [...S.gente]) { if (rnd() < .4) p.saude -= tem(povoDe(p.povo), 'poco') ? 45 : 75; if (p.saude <= 0) morrer(p, 'morreu da doença', rnd() < .3); } }
   if (nome === 'fartura') { for (const v of povos) { v.comida += 60; v.madeira += 40; v.pedra += 25; } log('c', 'Caiu fartura do céu: comida, madeira e pedra pra todo mundo.'); }
   if (nome === 'floresta') { let n = 0; for (const il of T.ilhas) for (const i of il.mato) if (livre(i) && rnd() < .3) { brotar(i, 5); n++; } log('c', 'A mata voltou: ' + n + ' árvores novas.'); }
-  if (nome === 'bichos') { for (const il of T.ilhas) for (let k = 0; k < 4; k++) soltarBicho(il.id); log('c', 'Apareceu um bocado de bicho solto nas ilhas.'); }
+  if (nome === 'bichos') { for (const il of T.ilhas) for (let k = 0; k < 4; k++) soltarBicho(il.id); log('c', 'Apareceu um monte de bicho solto.'); }
   if (nome === 'naufragos') { const v = povos.sort((a, b) => a.qtd - b.qtd)[0]; if (v) chegada(v, 4); }
   if (nome === 'discordia') { for (const a of povos) for (const b of povos) if (a.id < b.id) mexe(a, b, -35); log('d', 'Uma onda de intriga azedou a relação entre todos os povos.'); }
   if (nome === 'uniao') { for (const a of povos) { if (a.guerra && povoDe(a.guerra.contra)) fazerPaz(a, povoDe(a.guerra.contra)); for (const b of povos) if (a.id < b.id) mexe(a, b, 45); } log('d', 'Baixou um espírito de paz. Guerras encerradas.'); }
@@ -662,7 +739,7 @@ function mesDoPovo(v) {
   if (v.arvores > 15) v.avisouMata = 0;
   // vida: casar, engravidar, nascer, envelhecer
   const solteiras = gente.filter(p => p.sexo === 'F' && adulto(p) && idade(p) < 44 && !vivo(p.par));
-  for (const m of solteiras) { const c = gente.filter(h => h.sexo === 'M' && adulto(h) && !vivo(h.par) && !parente(m, h)); if (c.length && rnd() < .2) { const h = pick(c); m.par = h.id; h.par = m.id; if (gente.length < 16 || rnd() < .2) log('a', '{0} e {1} juntaram os trapos.', [m, h]); } }
+  for (const m of solteiras) { const c = gente.filter(h => h.sexo === 'M' && adulto(h) && !vivo(h.par) && !parente(m, h)); if (c.length && rnd() < .2) { const h = pick(c); m.par = h.id; h.par = m.id; if (gente.length < 16 || rnd() < .2) log('a', '{0} e {1} formaram um casal.', [m, h]); } }
   const vagas = obras(v).reduce((a, b) => a + (OBRAS[b.tipo][7] || (b.tipo === 'castelo' ? 40 : 0)), 0);
   for (const m of gente) {
     if (!vivo(m.id)) continue;
@@ -673,7 +750,7 @@ function mesDoPovo(v) {
       const f = criar(rnd() < .5 ? 'F' : 'M', herdarCor(m.g, gp), v, m.x, m.y, 0, m, pai || { id: m.gravida.pai, bom: rnd(), brabo: rnd(), ambicao: rnd(), coragem: rnd() });
       m.gravida = null; m.filhos++; if (pai) pai.filhos++;
       const nova = !S.gente.some(o => o !== f && o.cor === f.cor);
-      if (nova) log('g', 'Nasceu {0}, primeiro da família ' + CORES[f.cor][0] + '!', [f]); else if (gente.length < 26) log('a', 'Nasceu {0}, cria de {1}.', [f, m]);
+      if (nova) log('g', 'Nasceu {0}, primeiro da família ' + CORES[f.cor][0] + '!', [f]); else if (gente.length < 26) log('a', 'Nasceu {0}, de {1}.', [f, m]);
     }
     if (m.sexo === 'F' && !m.gravida && anos >= CONFIG.idadeAdulta && anos < 43 && !m.viagem) {
       const par = vivo(m.par);
@@ -742,13 +819,42 @@ function virarMes() {
 }
 
 /* ---------- um passo do mundo ---------- */
+/* parede: ninguém atravessa casa, a não ser que esteja indo pra ela */
+function parede(x, y, p, k) {
+  const b = T.ocupado.get((y + .5 | 0) * W + (x + .5 | 0));
+  if (!b || !b.tipo || b.tipo === 'fogueira' || b.tipo === 'porto' || b.tipo === 'estaleiro') return false;
+  if (Math.abs(k.x - b.x) <= 3 && Math.abs(k.y - b.y) <= 3) return false;
+  return T.ocupado.get((p.y + .5 | 0) * W + (p.x + .5 | 0)) !== b;
+}
 function andar(p, k, d, vel) {
+  if (T.t[(p.y + .5 | 0) * W + (p.x + .5 | 0)] === RIO) vel *= .55;
   const v = Math.min(vel, d), a = Math.atan2(k.y - p.y, k.x - p.x);
+  let reserva = null;
   for (const g of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4]) {
     const x = p.x + Math.cos(a + g) * v, y = p.y + Math.sin(a + g) * v;
-    if (terra(x + .5, y + .5)) { p.x = x; p.y = y; return; }
+    if (!terra(x + .5, y + .5)) continue;
+    if (!parede(x, y, p, k)) { p.x = x; p.y = y; return; }
+    reserva = reserva || [x, y];
   }
+  if (reserva) { p.x = reserva[0]; p.y = reserva[1]; return; } // encurralado: passa raspando
   p.tarefa = null;
+}
+/* corpo não ocupa o lugar de corpo: quem encosta é empurrado pro lado */
+const CORPO_MIN = .7;
+function afastar() {
+  const casas = new Map();
+  for (const p of S.gente) {
+    if (p.viagem) continue;
+    const cx = Math.floor(p.x), cy = Math.floor(p.y);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const o of casas.get((cy + dy) * W + cx + dx) || []) {
+      let x = p.x - o.x, y = p.y - o.y, d = Math.hypot(x, y);
+      if (d >= CORPO_MIN) continue;
+      if (d < .01) { x = Math.cos(p.id); y = Math.sin(p.id); d = 1; }
+      const f = (CORPO_MIN - Math.min(d, CORPO_MIN)) / 2 / d;
+      for (const [q, sx] of [[p, 1], [o, -1]]) { const nx = q.x + x * f * sx, ny = q.y + y * f * sx; if (terra(nx + .5, ny + .5)) { q.x = nx; q.y = ny; } }
+    }
+    const k = cy * W + cx; (casas.get(k) || casas.set(k, []).get(k)).push(p);
+  }
 }
 function lutar(p) {
   const v = povoDe(p.povo), o = v && povoDe(p.soldado);
@@ -784,9 +890,10 @@ function passo() {
     if (!k || k.tipo === 'marchar' || k.tipo === 'lutar') { p.tarefa = null; decidir(p); k = p.tarefa; if (!k) continue; }
     if (k.alvo) { const o = vivo(k.alvo); if (!o || o.viagem) { p.tarefa = null; continue; } k.x = o.x; k.y = o.y; }
     const d = Math.hypot(k.x - p.x, k.y - p.y);
-    if (d > (k.alvo ? 1.5 : .6)) { andar(p, k, d, idade(p) < 13 ? .7 : 1); if (++k.passos > 90) { p.tarefa = null; if (k.roca) k.roca.alguem = 0; } }
+    if (d > (k.alvo ? 1.5 : .9)) { andar(p, k, d, idade(p) < 13 ? .7 : 1); if (++k.passos > 90) { p.tarefa = null; if (k.roca) k.roca.alguem = 0; } }
     else if (--k.t <= 0) { p.tarefa = null; concluir(p, k); }
   }
+  afastar(); afastar();
   for (const b of S.bichos) {
     b.ax = b.x; b.ay = b.y;
     if (rnd() < .02) { const casa = b.povo && S.predios.find(k => k.id === b.lar); const x = (casa ? casa.x : b.x) + (rnd() - .5) * (casa ? 2.6 : 8), y = (casa ? casa.y : b.y) + (rnd() - .5) * (casa ? 2.6 : 8); if (terra(x, y)) { b.dx = x; b.dy = y; } }
@@ -808,13 +915,13 @@ function passo() {
   S.fogo = S.fogo.filter(f => f.t > 0); for (const r of S.raios) r.t--; S.raios = S.raios.filter(r => r.t > 0);
   if (S.passo % MES() === 0) virarMes();
   S.pico = Math.max(S.pico, S.gente.length);
-  if (!S.gente.length) log('g', 'Não sobrou ninguém. O arquipélago voltou a ser só mato e mar.');
+  if (!S.gente.length) log('g', 'Não sobrou ninguém. O mundo voltou a ser só mato e mar.');
 }
 
 /* ---------- salvar e carregar ---------- */
 function salvar() { const { porId, ...d } = S; return JSON.stringify(d, (k, v) => k === 'roca' ? undefined : v); }
 function carregar(txt) {
-  const d = JSON.parse(txt); if (d.v !== 3 || !Array.isArray(d.gente)) return false;
+  const d = JSON.parse(txt); if (d.v !== 4 || !Array.isArray(d.gente)) return false;
   S = d; S.porId = new Map(S.gente.map(p => [p.id, p])); for (const p of S.gente) if (p.tarefa && p.tarefa.tipo === 'colher') p.tarefa = null;
   for (const r of S.rocas) r.alguem = 0; prepararTerreno(); return true;
 }

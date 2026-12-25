@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { Montador, Bx, Cy, matToon, geoCorpo, geoCabeca, geoItem, irma, CABECAS, U, QUADRIL, PESCOCO, hexRGB } from './boneco.js';
 import { modelos } from './modelos.js';
+import { criarSom } from './som.js';
 {
 const $ = id => document.getElementById(id);
-const CHAVE = 'arquipelago-v3';
+const som = criarSom($('som'));
+const CHAVE = 'similha-v4', PREF = 'similha-mundo';
 const tela = $('tela'), rotulos = $('rotulos'), c = rotulos.getContext('2d');
 let vel = 1, pausado = false, acc = 0, antes = 0;
 let sel = 0, segue = false, aba = 'tudo', visto = 0, baloes = [], mirando = '';
@@ -27,9 +29,12 @@ const MAT = matToon(), MAT_CONT = matToon({ contorno: true });
 const M3 = modelos(Montador, Bx, Cy, THREE);
 
 /* ---------- chão e mar ---------- */
-const ALT = [-1.3, .25, .75, .95, 1.7];
+const ALT = [-1.3, .25, .75, .95, 1.7, -.7];
 let cantos, chao;
-const altTile = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? ALT[0] : ALT[T.t[y * W + x]];
+// no continente a beirada do mapa continua a terra de dentro, até o horizonte
+const dentro = (x, y) => T.mundo === 'continente' ? [clamp(x, 2, W - 3), clamp(y, 2, H - 3)] : [x, y];
+const tileVis = (x, y) => { const [a, b] = dentro(x, y); return a < 0 || b < 0 || a >= W || b >= H ? 0 : T.t[b * W + a]; };
+const altTile = (x, y) => { const t = tileVis(x, y); if (!t) return ALT[0]; const [a, b] = dentro(x, y); return ALT[t] + T.relevo[b * W + a]; };
 function altura(x, y) {
   const ix = clamp(x | 0, 0, W - 1), iy = clamp(y | 0, 0, H - 1), fx = clamp(x - ix, 0, 1), fy = clamp(y - iy, 0, 1);
   const h = (a, b) => cantos[b * (W + 1) + a];
@@ -39,13 +44,23 @@ function geoChao() {
   cantos = new Float32Array((W + 1) * (H + 1));
   for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) cantos[y * (W + 1) + x] = (altTile(x - 1, y - 1) + altTile(x, y - 1) + altTile(x - 1, y) + altTile(x, y)) / 4;
   const P = [], C = [], I = [];
-  const cores = ['#d9c58c', '#f0d48a', '#8cc152', '#6aa848', '#a9a393'].map(hexRGB);
+  const paletas = [['#d9c58c', '#f0d48a', '#8cc152', '#6aa848', '#a9a393', '#4fb3d0'], ['#d9c58c', '#f0d48a', '#e2c57a', '#cfae63', '#c09a72', '#4fb3d0'], ['#d9c58c', '#e8e2cc', '#eef3f6', '#d5e3e4', '#b9c2cc', '#8fd0e6']].map(p => p.map(hexRGB));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const t = T.t[y * W + x];
+    const t = tileVis(x, y);
     if (!t && ![-1, 0, 1].some(dy => [-1, 0, 1].some(dx => altTile(x + dx, y + dy) > 0))) continue;
+    const [ix, iy] = dentro(x, y), cores = paletas[T.bioma[iy * W + ix]];
     const v = (a, b) => [mundoX(a), cantos[b * (W + 1) + a], mundoZ(b)];
     const sujo = 1 - ((Math.imul(y * W + x, 2654435761) >>> 24) / 255) * .1;
     for (const p of [v(x, y), v(x, y + 1), v(x + 1, y), v(x + 1, y), v(x, y + 1), v(x + 1, y + 1)]) { P.push(...p); C.push(...cores[t]); I.push(7, 0, sujo); }
+  }
+  if (T.mundo === 'continente') { // o resto do continente, até onde a vista alcança: a mesma terra espelhada, sem gente
+    const M = 96, espelha = (v, n) => { const ini = 2, tam = n - 4, m = (((v - ini) % (2 * tam)) + 2 * tam) % (2 * tam); return ini + (m < tam ? m : 2 * tam - 1 - m); };
+    for (let y = -M; y < H + M; y += 2) for (let x = -M; x < W + M; x += 2) {
+      if (x >= 0 && y >= 0 && x < W && y < H) continue;
+      const a = espelha(x, W), b = espelha(y, H), t = T.t[b * W + a]; if (!t) continue;
+      const cor = paletas[T.bioma[b * W + a]][t], h = t === RIO ? -.2 : ALT[t] + T.relevo[b * W + a], x0 = mundoX(x), x1 = mundoX(x + 2), z0 = mundoZ(y), z1 = mundoZ(y + 2);
+      for (const p of [[x0, h, z0], [x0, h, z1], [x1, h, z0], [x1, h, z0], [x0, h, z1], [x1, h, z1]]) { P.push(...p); C.push(...cor); I.push(7, 0, .96); }
+    }
   }
   const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
   g.setAttribute('position', F(P, 3)); g.setAttribute('uv', F(new Array(P.length / 3 * 2).fill(0), 2));
@@ -106,6 +121,7 @@ const matriz = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => _m
 const chaoEm = (x, y) => altura(x + .5, y + .5);
 
 function montarCena() {
+  T.mundo = S.mundo.tipo;
   if (chao) { cena.remove(chao); chao.geometry.dispose(); }
   chao = new THREE.Mesh(geoChao(), MAT); chao.frustumCulled = false; cena.add(chao);
 }
@@ -146,7 +162,7 @@ function corpo(p, povo, wx, chaoY, wz, face, pose, s) {
 }
 function boneco(p, povo, x, y, t, dt) {
   let v = visual.get(p.id); if (!v) visual.set(p.id, v = { face: (p.id * 2.4) % 6.28, fase: p.id, anda: 0 });
-  const dx = p.x - p.ax, dy = p.y - p.ay, move = !pausado && Math.hypot(dx, dy) > .02 && p.tarefa, k = p.tarefa, parado = k && !move;
+  const dx = p.x - p.ax, dy = p.y - p.ay, move = !pausado && Math.hypot(dx, dy) > .15 && p.tarefa, k = p.tarefa, parado = k && !move;
   let alvo = v.face;
   if (move) alvo = Math.atan2(dx, dy); else if (parado && k.alvo && vivo(k.alvo)) { const o = vivo(k.alvo); alvo = Math.atan2(o.x - p.x, o.y - p.y); }
   let d = alvo - v.face; d = Math.atan2(Math.sin(d), Math.cos(d)); v.face += d * Math.min(1, dt * 12);
@@ -307,7 +323,7 @@ function posCamera() {
 }
 function verTudo() {
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
-  for (const il of T.ilhas) for (const i of il.praia) { const x = i % W, y = i / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (const il of T.ilhas) for (const i of il.terra) { const x = i % W, y = i / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   cam.x = mundoX((x0 + x1 + 1) / 2); cam.z = mundoZ((y0 + y1 + 1) / 2); cam.giro = 0; cam.incl = 1.1;
   cam.d = Math.max((x1 - x0) * ESC / camera.aspect, (y1 - y0) * ESC * 1.1) * 1.22;
 }
@@ -381,13 +397,13 @@ function desenhar(agora) {
   for (const l of todos()) if (refazMata || !MATA.has(l)) l.fechar(perto); else if (l.c) l.c.visible = perto && l.n > 0;
   renderer.render(cena, camera);
   nomes(t, agora);
+  sonoplastia(dt, noite);
 }
 function nomes(t, agora) {
   const d = renderer.getPixelRatio(), vw = tela.clientWidth;
   c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, vw, tela.clientHeight); c.textAlign = 'center';
   const texto = (s, x, y, cor, tam) => { c.font = `900 ${tam}px Nunito,sans-serif`; c.lineWidth = 3.5; c.strokeStyle = '#04202b'; c.strokeText(s, x, y); c.fillStyle = cor; c.fillText(s, x, y); };
   if (cam.d > 55) {
-    for (const il of T.ilhas) { const q = naTela(mundoX(il.cx), 1, mundoZ(il.cy)); if (q) texto(il.nome, q[0], q[1] + 22, '#ffd774', 13); }
     for (const v of S.povos) { const q = naTela(mundoX(v.x + .5), chaoEm(v.x, v.y) + 6, mundoZ(v.y + .5)); if (q) { texto((v.guerra ? '⚔ ' : '') + v.nome + ' (' + (v.qtd || 1) + ')', q[0], q[1], '#fff', 14); c.fillStyle = hex(v.cor); c.fillRect(q[0] - 18, q[1] + 4, 36, 5); } }
   }
   for (const p of S.gente) {
@@ -405,6 +421,33 @@ function nomes(t, agora) {
     const w = c.measureText(b.x).width + 16, x = q[0], y = q[1] - 18, bx = clamp(x - w / 2, 4, Math.max(4, vw - w - 4));
     c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(bx, y - 26, w, 24, 9); c.fill(); c.beginPath(); c.moveTo(x - 5, y - 3); c.lineTo(x + 5, y - 3); c.lineTo(x, y + 4); c.fill();
     c.fillStyle = '#1b120c'; c.fillText(b.x, bx + w / 2, y - 9);
+  }
+}
+
+/* ---------- o que se ouve: depende de onde a câmera está olhando ---------- */
+const SOM_TAREFA = { lenhar: 'lenha', minerar: 'pedra', ferro: 'pedra', construir: 'martelo', pescar: 'agua', lutar: 'espada' };
+let flashAntes = 0;
+function sonoplastia(dt, noite) {
+  const alcance = 14 + cam.d * .7, perto = clamp(1.3 - cam.d / 110, 0, 1);
+  const vol = (x, y) => clamp(1 - Math.hypot(mundoX(x) - cam.x, mundoZ(y) - cam.z) / alcance, 0, 1) * perto;
+  let chamas = 0; for (const f of S.fogo) if (vol(f.x, f.y) > .2) chamas++;
+  som.fundo(S.clima.tipo, chamas);
+  if (flash > flashAntes) som.tocar('trovao', 1, 1.5);
+  flashAntes = flash;
+  if (pausado) return;
+  if (perto > 0) {
+    for (const p of S.gente) { const n = p.tarefa && SOM_TAREFA[p.tarefa.tipo]; if (n && !p.viagem && Math.random() < dt * .9 && Math.hypot(p.x - p.ax, p.y - p.ay) < .15) som.tocar(n, vol(p.x, p.y), n === 'espada' ? .12 : .3); }
+    for (const b of S.bichos) if (Math.random() < dt * .03) som.tocar(b.t, vol(b.x, b.y), 2.5);
+  }
+  if (S.clima.tipo === 'sol' && Math.random() < dt * .35) som.tocar(noite > .4 ? 'grilo' : 'passaro', .25 + perto * .75, .6);
+}
+function sonsDoDiario(novas) {
+  for (const e of novas) {
+    if (e.x.startsWith('GUERRA')) som.tocar('guerra', 1, 4);
+    else if (/aliança\.|assinaram a paz/.test(e.x)) som.tocar('paz', 1, 5);
+    else if (e.x.startsWith('Nasceu')) som.tocar('nasceu', 1, 3);
+    else if (e.t === 'g') som.tocar('marco', 1, 4);
+    else if (e.x.startsWith('Um raio')) som.tocar('trovao', 1, 1);
   }
 }
 
@@ -426,6 +469,7 @@ function refazerDiario() {
 function atualizarDiario(agora) {
   if (S.nlog === visto) return;
   const novas = S.log.filter(e => e.n > visto); visto = S.nlog;
+  sonsDoDiario(novas);
   if (vel <= 5) for (const e of novas) if (e.t === 'f') { const m = e.x.match(/“.*”/); if (m && e.q[0]) { baloes = baloes.filter(b => b.id !== e.q[0][0]); baloes.push({ id: e.q[0][0], x: m[0], ate: agora + 3500 }); if (baloes.length > 4) baloes.shift(); } }
   if (aba === 'povos' || aba === 'poderes') return;
   const l = $('linhas'), noFim = l.scrollHeight - l.scrollTop - l.clientHeight < 40;
@@ -441,20 +485,20 @@ function mudarAba(a) {
   $('povos').hidden = a !== 'povos'; $('poderes').hidden = a !== 'poderes'; $('linhas').hidden = a === 'povos' || a === 'poderes';
   if (a === 'povos') povosPainel(); else if (a !== 'poderes') refazerDiario();
 }
-document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.a) return; document.body.classList.remove('dobrado'); $('dobra').textContent = '▾'; mudarAba(b.dataset.a); };
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.a) return; mudarAba(b.dataset.a); };
 function verPessoa(id) { const p = vivo(id); if (!p) return; escolher(id); if (!p.viagem) { segue = true; cam.d = Math.min(cam.d, 24); cam.incl = .65; } }
 function verPovo(id) { const v = povoDe(id); if (v) { segue = false; irPara(v.x, v.y, 46); } }
 $('linhas').onclick = e => { const b = e.target.closest('b'); if (!b) return; if (b.dataset.povo) verPovo(+b.dataset.povo); else verPessoa(+b.dataset.id); };
 $('povos').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.povo) verPovo(+b.dataset.povo); else verPessoa(+b.dataset.id); };
 let povosAntes = '';
 function povosPainel() {
-  const nomesObra = { fogueira: 'fogueira', palhoca: 'palhoça', taipa: 'casa de taipa', sobrado: 'sobrado', estaleiro: 'estaleiro', forno: 'forno', cercado: 'cercado', poco: 'poço', mina: 'mina', forja: 'forja', estabulo: 'estábulo', moinho: 'moinho', muralha: 'muralha', escola: 'escola', igreja: 'igreja', mercado: 'mercado', quartel: 'quartel', porto: 'porto', farol: 'farol', castelo: 'castelo' };
+  const nomesObra = { fogueira: 'fogueira', palhoca: 'cabana', taipa: 'casa de barro', sobrado: 'sobrado', estaleiro: 'estaleiro', forno: 'forno', cercado: 'cercado', poco: 'poço', mina: 'mina', forja: 'forja', estabulo: 'estábulo', moinho: 'moinho', muralha: 'muralha', escola: 'escola', igreja: 'igreja', mercado: 'mercado', quartel: 'quartel', porto: 'porto', farol: 'farol', castelo: 'castelo' };
   const html = [...S.povos].sort((a, b) => (b.qtd || 0) - (a.qtd || 0)).map(v => {
     const cont = {}; for (const b of obras(v)) cont[b.tipo] = (cont[b.tipo] || 0) + 1;
     const rel = S.povos.filter(o => o !== v).map(o => { const t = v.trato[o.id], r = v.rel[o.id] || 0; const s = t || (r > 30 ? 'amigos' : r < -20 ? 'rixa' : 'indiferentes'); return `<span class="trato ${t === 'guerra' ? 'ruim' : t ? 'bom' : r < -20 ? 'ruim' : ''}">${bandeira(o.cor)}${esc(o.nome)}: ${s}</span>`; }).join('');
     const l = vivo(v.lider);
     return `<article><button data-povo="${+v.id}">${bandeira(v.cor)}${esc(v.nome)}</button>
-      <p>${esc(T.ilhas[v.ilha].nome)}, ${v.qtd || 1} pessoas, ${era(v.n)}${v.guerra ? ', <b class="ruim">em guerra</b>' : ''}</p>
+      <p>${v.qtd || 1} pessoas, ${era(v.n)}${v.guerra ? ', <b class="ruim">em guerra</b>' : ''}</p>
       ${l ? `<p>Líder: <button class="nomezinho" data-id="${+l.id}">${bola(l.cor)}${esc(l.nome)}</button></p>` : ''}
       <p>Comida ${v.comida | 0}, madeira ${v.madeira | 0}, pedra ${v.pedra | 0}, ferro ${v.ferro | 0}, árvores por perto ${v.arvores ?? '?'}</p>
       <p>Inventou: ${v.n ? esc(TECNICAS[v.n - 1][1]) : 'nada ainda'} (${v.n} de ${TECNICAS.length})</p>
@@ -481,14 +525,14 @@ function ficha() {
   if (!sel) return; const p = vivo(sel); if (!p) return escolher(0);
   const quem = i => i && S.reg[i] ? bola(S.reg[i].c) + esc(S.reg[i].n) + (vivo(i) ? '' : ' †') : '?';
   const fem = p.sexo === 'F', v = povoDe(p.povo);
-  const jeito = [p.bom > .65 ? 'gente boa' : p.bom < .3 ? 'ruim que só' : '', p.brabo > .65 ? (fem ? 'braba' : 'brabo') : p.brabo < .3 ? 'da paz' : '', p.ambicao > .65 ? 'quer mandar' : '', p.coragem > .7 ? 'sem medo' : p.coragem < .25 ? (fem ? 'medrosa' : 'medroso') : ''].filter(Boolean).join(', ') || 'na dela';
+  const jeito = [p.bom > .65 ? 'gentil' : p.bom < .3 ? (fem ? 'maldosa' : 'maldoso') : '', p.brabo > .65 ? (fem ? 'brava' : 'bravo') : p.brabo < .3 ? 'da paz' : '', p.ambicao > .65 ? 'quer mandar' : '', p.coragem > .7 ? 'sem medo' : p.coragem < .25 ? (fem ? 'medrosa' : 'medroso') : ''].filter(Boolean).join(', ') || 'na dela';
   $('corpo').innerHTML = `<h2>${bola(p.cor)}${esc(p.nome)}</h2>
   <p>Família ${CORES[p.cor][0]}, ${Math.floor(idade(p))} anos${p.gravida ? ', grávida' : ''}</p>
   <p>${v ? (v.lider === p.id ? 'Lidera ' : 'De ') + bandeira(v.cor) + esc(v.nome) : ''}</p>
   <p>Agora: <b>${esc(p.viagem ? 'no mar' : p.fazendo)}</b></p>
   <div class="barra"><span>Saúde</span><i><u style="width:${clamp(p.saude, 0, 100) | 0}%"></u></i></div>
   <p>Jeito: ${jeito}</p>
-  <p>${p.mae ? 'Cria de ' + quem(p.mae) + ' + ' + quem(p.pai) : 'Chegou pelo mar'}</p>
+  <p>${p.mae ? 'Nasceu de ' + quem(p.mae) + ' + ' + quem(p.pai) : 'Chegou pelo mar'}</p>
   ${adulto(p) ? `<p>${vivo(p.par) ? 'Junto com ' + quem(p.par) : fem ? 'Solteira' : 'Solteiro'}, ${p.filhos} filho(s)${p.mortes ? ', já matou ' + p.mortes : ''}</p>` : ''}`;
 }
 
@@ -502,21 +546,39 @@ document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vel = +b.
 $('pausa').onclick = () => { pausado = !pausado; marcaVel(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('pausa').click(); } });
 const guardar = () => { try { localStorage.setItem(CHAVE, salvar()); } catch { } };
-function comecar(nova) {
+function comecar(nova, escolha) {
   let ok = false;
   if (!nova) try { const t = localStorage.getItem(CHAVE); ok = !!t && carregar(t); } catch { }
-  if (!ok) novaIlha();
+  if (!ok) novaIlha(0, escolha);
   montarCena(); mataEm = -1e9; visual.clear(); baloes = []; acc = 0; povosAntes = ''; mirar(''); escolher(0); mudarAba('tudo'); $('fim').hidden = true; ajustar();
   const v = S.povos[0];
   if (v && S.gente.length <= 12) { irPara(v.x, v.y, clamp(30 / Math.min(1, camera.aspect * .75), 30, 60)); cam.z += 3; } else verTudo();
   if (nova) guardar();
+  return ok;
 }
-let armado = 0;
-$('nova').onclick = () => {
-  if (!armado) { $('nova').textContent = 'Apagar este mundo?'; armado = setTimeout(() => { armado = 0; $('nova').textContent = 'Novo mundo'; }, 3000); return; }
-  clearTimeout(armado); armado = 0; $('nova').textContent = 'Novo mundo'; comecar(true);
+/* ---------- escolher o mundo antes de começar ---------- */
+const escolha = { tipo: 'aleatorio', ilhas: 5, rios: 'aleatorio' };
+try { Object.assign(escolha, JSON.parse(localStorage.getItem(PREF) || '{}')); } catch { }
+function marcaEscolha() {
+  $('novo').querySelectorAll('[data-tipo]').forEach(b => b.classList.toggle('on', b.dataset.tipo === escolha.tipo));
+  $('novo').querySelectorAll('[data-rios]').forEach(b => b.classList.toggle('on', b.dataset.rios === String(escolha.rios)));
+  $('quantas').hidden = escolha.tipo !== 'ilhas'; $('nIlhas').textContent = escolha.ilhas;
+  $('dicaIlhas').textContent = escolha.ilhas === 1 ? 'Uma ilha gigante, do tamanho do mapa.' : escolha.ilhas + ' ilhas separadas pelo mar.';
+}
+let pausaAntes = false;
+function abrirNovo(primeira) { pausaAntes = pausado; pausado = true; marcaVel(); $('fim').hidden = true; $('cancelar').hidden = !!primeira; $('novo').hidden = false; marcaEscolha(); }
+function fecharNovo(volta) { $('novo').hidden = true; pausado = volta; marcaVel(); }
+$('novo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tipo) escolha.tipo = b.dataset.tipo;
+  if (b.dataset.rios) escolha.rios = b.dataset.rios === 'aleatorio' ? 'aleatorio' : b.dataset.rios === 'true';
+  if (b.dataset.n) escolha.ilhas = clamp(escolha.ilhas + +b.dataset.n, 1, 9);
+  if (b.id === 'cancelar') return fecharNovo(pausaAntes);
+  if (b.id === 'criar') { try { localStorage.setItem(PREF, JSON.stringify(escolha)); } catch { } comecar(true, escolha); return fecharNovo(false); }
+  marcaEscolha();
 };
-$('outra').onclick = () => comecar(true);
+$('nova').onclick = () => abrirNovo(false);
+$('outra').onclick = () => abrirNovo(false);
 // enquanto o dedo tá no painel, ele não é redesenhado (senão o toque se perde no celular)
 let dedoAte = 0;
 for (const id of ['povos', 'ficha']) { $(id).addEventListener('pointerdown', () => dedoAte = Infinity, { passive: true }); $(id).addEventListener('scroll', () => dedoAte = performance.now() + 700, { passive: true, capture: true }); }
@@ -544,10 +606,12 @@ function quadro(agora) {
 }
 criarLotes();
 MATA = new Set(['coqueiro', 'arvore', 'toco', 'fruta', 'pedra', 'rocado', 'broto', 'maduro', 'cruz'].map(k => L[k]));
-$('dobra').onclick = e => { e.stopPropagation(); const d = document.body.classList.toggle('dobrado'); $('dobra').textContent = d ? '▴' : '▾'; };
+const dobrar = d => { document.body.classList.toggle('dobrado', d); $('dobra').textContent = d ? '▲ Abrir painel' : '▼ Minimizar painel'; };
+$('dobra').onclick = e => { e.stopPropagation(); dobrar(!document.body.classList.contains('dobrado')); };
+$('limpo').onclick = () => { const l = document.body.classList.toggle('limpo'); $('limpo').textContent = l ? '✕ Voltar' : '⛶ Só o mapa'; };
 if (document.documentElement.requestFullscreen) { $('cheia').hidden = false; $('cheia').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { }); }; }
 new ResizeObserver(ajustar).observe($('mapa'));
 addEventListener('visibilitychange', () => { if (document.hidden) guardar(); });
 addEventListener('pagehide', guardar);
-ajustar(); comecar(false); marcaVel(); requestAnimationFrame(quadro);
+ajustar(); const tinha = comecar(false); marcaVel(); if (!tinha) abrirNovo(true); requestAnimationFrame(quadro);
 }

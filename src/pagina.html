@@ -6,7 +6,7 @@
 <title>Sim Ilha</title>
 <meta name="theme-color" content="#072b39">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sim Ilha"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="Simulador de sociedades em um arquipélago, em português. Cinco náufragos viram povos que plantam, constroem até castelos, navegam, fazem alianças e guerras, e você pode causar seca, raio ou praga. Parecido com um jogo de colônia em 3D, com bonecos low poly de contorno preto.">
+<meta name="claude:search" content="Simulador de sociedades em ilhas ou num continente, em português. Cinco náufragos viram povos que plantam, constroem até castelos, navegam, fazem alianças e guerras, e você pode causar seca, raio ou praga. Parecido com um jogo de colônia em 3D, com bonecos low poly de contorno preto.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--mar:#0b4256;--fundo:#072b39;--painel:#0d3646;--linha:#1c5266;--txt:#f4ecd8;--fraco:#a9c3c6;--areia:#ffd774;--coral:#ff5a48}
@@ -74,20 +74,31 @@ body.dobrado #linhas,body.dobrado #povos,body.dobrado #poderes{display:none!impo
   nav{padding:4px 8px}nav button{min-height:34px}#linhas,#povos,#poderes{padding:0 8px 6px}#linhas p{font-size:13px}#povos{grid-template-columns:1fr}#poderes{display:grid;grid-template-columns:1fr 1fr}
   #zoom{right:6px;bottom:6px;gap:4px}#zoom button{width:36px;min-height:36px}#mais,#menos{display:none}#ficha{width:min(240px,70%);font-size:13px}
 }
+/* minimizar o painel, só o mapa e a escolha do mundo */
+#dobra{flex:none;margin:4px 10px 0;min-height:36px}
+body.dobrado #diario nav{display:none}body.dobrado #dobra{margin-bottom:6px}
+#limpo{position:absolute;left:6px;top:6px;z-index:2;min-height:38px;padding:0 10px;font-size:13px;background:#0d3646e6}
+body.limpo header,body.limpo #tempo,body.limpo #diario{display:none!important}
+body.limpo{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"mapa"!important}
+#novo{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#04202bd0;padding:12px;overflow:auto}#novo[hidden],#quantas[hidden],#cancelar[hidden]{display:none}
+#novo>div{width:min(400px,100%);max-height:100%;overflow:auto;background:var(--fundo);border:2px solid var(--areia);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#novo h2{font:400 24px 'Alfa Slab One',serif;color:var(--areia)}#novo .op{display:flex;gap:8px;align-items:center}#novo .op button{flex:1;min-height:44px}
+#quantas{display:flex;flex-direction:column;gap:6px}#nIlhas{font-size:24px;min-width:2.5em;text-align:center}#novo small{color:var(--fraco)}#novo .fim{margin-top:6px}
 </style>
 </head>
 <body>
 <header>
   <h1>Sim Ilha</h1>
   <span id="data"></span><span id="clima"></span><span><b id="pop">5</b> vivos</span><span id="npovos"></span><span id="tec"></span>
-  <button id="cheia" aria-label="Tela cheia" hidden>⛶</button><button id="nova">Novo mundo</button>
+  <button id="cheia" aria-label="Tela cheia" hidden>⛶</button><button id="som">🔊</button><button id="nova">Novo mundo</button>
 </header>
 <div id="mapa">
-  <canvas id="tela" aria-label="Arquipélago em 3D. Toque numa pessoa para ver a ficha."></canvas><canvas id="rotulos" aria-hidden="true"></canvas>
+  <canvas id="tela" aria-label="Mundo em 3D. Toque numa pessoa para ver a ficha."></canvas><canvas id="rotulos" aria-hidden="true"></canvas>
   <div id="ficha" hidden></div>
   <button id="mira" class="on" hidden>Toque no mapa (ou aqui pra cancelar)</button>
-  <div id="fim" hidden><h2>O arquipélago ficou vazio</h2><p id="resumo"></p><button id="outra" class="on">Começar outro mundo</button></div>
-  <div id="zoom"><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button><button id="girar" aria-label="Girar a câmera">⟳</button><button id="tudo" aria-label="Ver o arquipélago todo">⤢</button></div>
+  <div id="fim" hidden><h2>O mundo ficou vazio</h2><p id="resumo"></p><button id="outra" class="on">Começar outro mundo</button></div>
+  <button id="limpo">⛶ Só o mapa</button>
+  <div id="zoom"><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button><button id="girar" aria-label="Girar a câmera">⟳</button><button id="tudo" aria-label="Ver o mundo todo">⤢</button></div>
 </div>
 <div id="tempo">
   <button id="pausa">Pausar</button>
@@ -96,11 +107,22 @@ body.dobrado #linhas,body.dobrado #povos,body.dobrado #poderes{display:none!impo
   <button data-v="1">1x</button><button data-v="2">2x</button><button data-v="10">10x</button><button data-v="50">50x</button>
 </div>
 <section id="diario">
-  <nav><button id="dobra" aria-label="Esconder ou mostrar o painel">▾</button><button data-a="tudo" class="on">Diário</button><button data-a="povos">Povos</button><button data-a="guerra">Guerra e paz</button><button data-a="poderes">Poderes</button><button data-a="marcos">Marcos</button><button data-a="um" hidden id="abaUm"></button></nav>
+  <button id="dobra">▼ Minimizar painel</button>
+  <nav><button data-a="tudo" class="on">Diário</button><button data-a="povos">Povos</button><button data-a="guerra">Guerra e paz</button><button data-a="poderes">Poderes</button><button data-a="marcos">Marcos</button><button data-a="um" hidden id="abaUm"></button></nav>
   <div id="linhas" role="log"></div>
   <div id="povos" hidden></div>
   <div id="poderes" hidden></div>
 </section>
+<div id="novo" role="dialog" aria-label="Novo mundo" hidden><div>
+  <h2>Novo mundo</h2>
+  <p>Que tipo de terra?</p>
+  <div class="op"><button data-tipo="aleatorio">Aleatório</button><button data-tipo="ilhas">Ilhas</button><button data-tipo="continente">Continente</button></div>
+  <div id="quantas"><p>Quantas ilhas?</p><div class="op"><button data-n="-1" aria-label="Menos uma ilha">−</button><b id="nIlhas">5</b><button data-n="1" aria-label="Mais uma ilha">+</button></div><small id="dicaIlhas"></small></div>
+  <p>Rios?</p>
+  <div class="op"><button data-rios="aleatorio">Aleatório</button><button data-rios="true">Com rio</button><button data-rios="false">Sem rio</button></div>
+  <div class="op fim"><button id="cancelar">Cancelar</button><button id="criar" class="on">Criar mundo</button></div>
+  <small>Criar um mundo novo apaga o atual.</small>
+</div></div>
 <script>
 /*SIM*/
 </script>
